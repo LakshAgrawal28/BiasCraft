@@ -1,0 +1,46 @@
+@import "tailwindcss";
+
+:root {
+  background-color: #020617;
+  color: #f8fafc;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+@theme {
+  --color-glass: rgba(255, 255, 255, 0.05);
+  --color-glass-edge: rgba(255, 255, 255, 0.1);
+  --color-neon-cyan: #00f3ff;
+  --color-neon-magenta: #ff00ea;
+  --color-neon-red: #ff003c;
+  
+  --background-image-grid-pattern: url('https://www.transparenttextures.com/patterns/carbon-fibre.png');
+}
+
+.glass-panel {
+  background: rgba(15, 23, 42, 0.6);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+}
+
+.neon-border {
+  border: 1px solid var(--color-neon-cyan);
+  box-shadow: 0 0 10px var(--color-neon-cyan);
+}
+
+.bias-alert {
+  border: 1px solid var(--color-neon-red);
+  box-shadow: 0 0 15px var(--color-neon-red);
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+  0% { opacity: 1; }
+  50% { opacity: 0.6; }
+  100% { opacity: 1; }
+}
