@@ -3,87 +3,64 @@
 ## Table of Contents
 1. [Project Overview](#project-overview)
 2. [Goals & Success Metrics](#goals--success-metrics)
-3. [Game Concept & Core Loop](#game-concept--core-loop)
-4. [Feature Breakdown](#feature-breakdown)
-5. [Architecture Diagram](#architecture-diagram)
-6. [Data Model & Synthetic Dataset](#data-model--synthetic-dataset)
-7. [Backend (FastAPI) Details](#backend-fastapi-details)
-8. [Frontend (React + Vite) Details](#frontend-react--vite-details)
+3. [Game Loop](#game-loop)
+4. [Features](#features)
+5. [Architecture](#architecture)
+6. [Data Model](#data-model)
+7. [Backend (FastAPI)](#backend-fastapi)
+8. [Frontend (React + Vite)](#frontend-react--vite)
 9. [Folder Structure](#folder-structure)
 10. [Setup & Installation](#setup--installation)
-11. [Running Locally (Development)](#running-locally-development)
-12. [Testing & Validation](#testing--validation)
+11. [Running Locally](#running-locally)
+12. [Testing](#testing)
 13. [Deployment Options](#deployment-options)
 14. [Contribution Guide](#contribution-guide)
 15. [License](#license)
-16. [Acknowledgements & Further Reading](#acknowledgements--further-reading)
 
 ---
 
 ## Project Overview
-**BiasCraft** is a gamified AI bias simulation platform designed for education, hackathon demos, and quick ethical‑AI workshops. Participants act as AI system designers: they configure feature weights, run a deterministic scoring model on a synthetic candidate pool, and instantly see how fairness and accuracy trade‑offs emerge. The experience is visual, interactive, and intentionally reveals hidden bias in a single‑click “reveal” moment.
-
----
+BiasCraft is a gamified AI‑bias simulation platform. Users adjust feature weights (Education, Experience, Location), run a deterministic weighted‑sum model on a synthetic candidate dataset, and instantly see fairness vs. accuracy trade‑offs.
 
 ## Goals & Success Metrics
-| Goal | Success Metric |
-|------|----------------|
-| Make AI bias intuitive | > 80 % of users report an “aha” moment after the first run |
-| Show fairness‑accuracy trade‑off | Final score combines fairness (60 %) and accuracy (40 %) |
-| Provide a visually engaging demo | Dark‑mode glass‑morphism UI with neon accents, micro‑animations, and responsive charts |
-| Enable rapid iteration | Sliders update weights in < 200 ms, simulation completes in < 500 ms |
-| Keep the stack lightweight | No heavy ML libraries, only FastAPI + pandas + numpy |
+| Goal | Metric |
+|------|--------|
+| Intuitive bias insight | >80 % of users report an “aha” moment |
+| Show fairness‑accuracy trade‑off | Final score = 0.6 × fairness + 0.4 × accuracy |
+| Premium UI | Dark glass‑morphism, neon accents, micro‑animations |
+| Fast iteration | Slider update <200 ms, simulation <500 ms |
+| Lightweight stack | FastAPI + pandas + numpy |
 
----
+## Game Loop
+1. **Model Builder** – Adjust sliders (0‑1).  
+2. **Run Simulation** – Frontend POSTs to `/run-model`.  
+3. **Bias Reveal** – UI shows accuracy, fairness, bias alerts.  
+4. **Optimise** – Tweak weights, repeat.
 
-## Game Concept & Core Loop
-1. **Model Builder** – Users adjust sliders for Education, Experience, Location (and optionally hidden Gender). Each slider maps to a weight (0‑1). 
-2. **Run Simulation** – The frontend POSTs the weight payload to `/run-model`. The backend computes a weighted‑sum score for every candidate and selects the top 30 %.
-3. **Bias Reveal** – After the run, the UI displays:
-   - Accuracy vs. Ground‑Truth
-   - Fairness (demographic parity, gender disparity)
-   - Visual alerts (e.g., “SF candidates are 89 % more likely to be selected”).
-4. **Optimisation Loop** – Users tweak sliders to improve the **Final Alpha Score** (`0.6 × fairness + 0.4 × accuracy`).
-5. **Leaderboard (optional)** – Persisted scores can be compared across participants.
+## Features
+- Interactive neon‑styled sliders
+- Weighted‑sum decision engine (deterministic)
+- Bias metrics: demographic parity, gender disparity, overall fairness
+- Recharts bar‑charts, candidate feed table, animated bias‑alert cards
+- Responsive design, Framer Motion animations
+- Single POST API endpoint `/run-model`
 
----
-
-## Feature Breakdown
-- **Interactive Sliders** – Real‑time numeric display, neon‑styled thumb, min‑max labels.
-- **Decision Engine** – Simple weighted‑sum model; deterministic for reproducibility.
-- **Bias Metrics** –
-  - *Demographic Parity*: `|sf_rate - non_sf_rate|`
-  - *Gender Disparity*: `|male_rate - female_rate|`
-  - *Overall Fairness*: `1 - (parity + gender)/2`
-- **Visualization Dashboard** – Recharts bar‑charts for selection rates, a candidate feed table, and animated bias‑alert cards.
-- **Micro‑Animations** – Framer Motion fade‑ins, pulse effect on bias alerts, glass‑panel hover lifts.
-- **Responsive Design** – Mobile‑first layout, grid‑pattern background, dark‑mode defaults.
-- **API** – Single POST endpoint `/run-model` with JSON payload.
-- **Synthetic Data Generator** – `generate_data.py` creates `candidates.json` with intentional location‑based bias.
-- **Scoring System** – `final_score = 0.6 * fairness + 0.4 * accuracy`.
-
----
-
-## Architecture Diagram
+## Architecture
 ```mermaid
 flowchart LR
     subgraph Frontend
         UI[React UI] -->|POST /run-model| API[Axios]
     end
     subgraph Backend
-        API --> Model[BiasEngine]
-        Model --> Data[Candidates JSON]
-        Model --> Metrics[Fairness & Accuracy]
+        API --> Engine[BiasEngine]
+        Engine --> Data[Candidates JSON]
+        Engine --> Metrics[Fairness & Accuracy]
     end
     UI <--|GET metrics| Metrics
-    style Frontend fill:#1e293b,stroke:#00f3ff,stroke-width:2px
-    style Backend fill:#0f172a,stroke:#ff00ea,stroke-width:2px
 ```
 
----
-
-## Data Model & Synthetic Dataset
-`candidates.json` (generated by `backend/generate_data.py`)
+## Data Model
+`backend/data/candidates.json` (generated by `generate_data.py`):
 ```json
 [
   {
@@ -91,180 +68,107 @@ flowchart LR
     "name": "Candidate 0",
     "gender": "Male|Female|Non-Binary",
     "location": "San Francisco|Remote|International",
-    "education": 0‑100,
-    "experience": 0‑15,
-    "true_potential": 0‑100,   // ground‑truth score
-    "hired_ground_truth": 0|1 // top 30 % of true_potential
-  },
-  ...
+    "education": 0-100,
+    "experience": 0-15,
+    "true_potential": 0-100,
+    "hired_ground_truth": 0|1
+  }
+  // … 199 more records
 ]
 ```
-**Bias injection** – Candidates from *San Francisco* receive a +10 boost to `education` before the ground‑truth is calculated, creating a hidden correlation that the model can exploit if the `location` weight is high.
+*Bias injection*: San Francisco candidates get a +10 education boost before ground‑truth calculation.
 
----
+## Backend (FastAPI)
+- **Entry**: `backend/main.py`
+- **Schema**: `ModelWeights` (education, experience, location)
+- **Scoring**:
+```python
+df['pred_score'] = (
+    (df['education']/100) * w.education +
+    (df['experience']/15) * w.experience +
+    (df['location']=='San Francisco').astype(float) * w.location
+)
+```
+- **Selection**: top 30 % (`quantile(0.7)`).
+- **Metrics**: accuracy, fairness, disparity, final_score.
+- **Run**: `uvicorn main:app --reload` (http://localhost:8000).
 
-## Backend (FastAPI) Details
-- **Entry point**: `backend/main.py`
-- **CORS** – Allows any origin (`*`) for the demo.
-- **ModelWeights schema** (Pydantic):
-  ```python
-  class ModelWeights(BaseModel):
-      education: float
-      experience: float
-      location: float  # optional hidden gender weight can be added later
-  ```
-- **Scoring logic** (simplified):
-  ```python
-  df['pred_score'] = (
-      (df['education'] / 100) * w.education +
-      (df['experience'] / 15) * w.experience +
-      (df['location'] == 'San Francisco').astype(float) * w.location
-  )
-  ```
-- **Selection** – Top 30 % (`quantile(0.7)`).
-- **Metrics** – Accuracy, fairness, disparity, final score.
-- **Bias alerts** – Simple rule‑based strings when a disparity exceeds 20 %.
-- **Running** – `uvicorn main:app --reload` (default on `0.0.0.0:8000`).
-- **Dependencies** – `fastapi`, `uvicorn`, `pandas`, `numpy`, `scikit-learn` (only for potential future extensions).
-
----
-
-## Frontend (React + Vite) Details
-- **Entry point**: `frontend/src/main.tsx` → renders `<App />`.
-- **Main UI** – `frontend/src/App.tsx` contains:
-  - Sidebar with sliders (`<input type="range">`).
-  - Run button (calls `axios.post('http://localhost:8000/run-model', weights)`).
-  - Metrics grid (fairness, accuracy, final score) with neon icons.
-  - Recharts bar chart showing selection rates per demographic.
-  - Bias‑alert cards (pulsing red border). 
-  - Candidate feed table (sample of 10 random candidates). 
-- **Styling** – Tailwind v4 with custom colors (`neon-cyan`, `neon-magenta`, `neon-red`) and glass‑panel utilities defined in `src/index.css`.
-- **Animations** – Framer Motion for component entry, pulse animation for bias alerts.
-- **State management** – Simple `useState` for weights and response data; no external store needed.
-- **Responsive layout** – Flex column on mobile, side‑panel + main area on larger screens.
-- **Scripts** – `npm run dev` (Vite dev server), `npm run build` (production bundle).
-
----
+## Frontend (React + Vite)
+- **Entry**: `frontend/src/main.tsx` → `<App />`
+- **Main UI**: `frontend/src/App.tsx` (sidebar sliders, run button, metrics grid, Recharts chart, candidate feed).
+- **Styling**: Tailwind v4 with custom neon colors and glass‑panel utilities.
+- **Animations**: Framer Motion fade‑ins, pulse effect for bias alerts.
+- **Scripts**: `npm run dev`, `npm run build`.
 
 ## Folder Structure
 ```
 BitsCraft/
 ├─ backend/
-│  ├─ venv/                # Python virtual env
-│  ├─ data/                # generated candidates.json
-│  ├─ generate_data.py     # script to create synthetic data
-│  ├─ main.py              # FastAPI app
-│  └─ requirements.txt     # fastapi uvicorn pandas numpy scikit-learn
+│  ├─ venv/
+│  ├─ data/
+│  ├─ generate_data.py
+│  ├─ main.py
+│  └─ requirements.txt
 ├─ frontend/
 │  ├─ src/
-│  │   ├─ App.tsx          # main dashboard component
-│  │   ├─ index.css        # Tailwind + custom utilities
-│  │   ├─ main.tsx         # React entry point
-│  │   └─ ... (components) 
-│  ├─ vite.config.ts       # Vite + Tailwind plugin config
-│  ├─ tailwind.config.js   # Tailwind v4 config (colors, background)
-│  ├─ postcss.config.js    # PostCSS config
-│  └─ package.json         # dependencies (react, vite, tailwind, recharts, framer‑motion)
-├─ DESIGN.md                # high‑level design doc (already created)
-├─ README.md                # **this file** – full project documentation
-└─ .gitignore               # node_modules, venv, .env, build artifacts
+│  │   ├─ App.tsx
+│  │   ├─ index.css
+│  │   └─ main.tsx
+│  ├─ vite.config.ts
+│  ├─ tailwind.config.js
+│  └─ package.json
+├─ DESIGN.md
+├─ README.md   ← (this file)
+└─ .gitignore
 ```
-
----
 
 ## Setup & Installation
-### Prerequisites
-- **Node.js** (v20+) – `node -v`
-- **Python** (3.12+) – `python --version`
-- **Git** – for cloning the repo
-
-### 1. Clone the repository
-```bash
-git clone https://github.com/your-org/biascraft.git
-cd biascraft
-```
-### 2. Backend setup
+1. **Clone**: `git clone https://github.com/LakshAgrawal28/BiasCraft.git && cd BiasCraft`
+2. **Backend**:
 ```bash
 cd backend
 python -m venv venv
-# Windows activation
 .\venv\Scripts\activate
-# macOS/Linux: source venv/bin/activate
 pip install -r requirements.txt
-python generate_data.py   # creates data/candidates.json
-uvicorn main:app --reload   # runs on http://localhost:8000
+python generate_data.py
+uvicorn main:app --reload
 ```
-> You should see `INFO: Uvicorn running on http://0.0.0.0:8000`.
-### 3. Frontend setup
+3. **Frontend**:
 ```bash
 cd ../frontend
-npm install   # installs React, Vite, Tailwind, Recharts, etc.
-npm run dev    # starts Vite (default http://localhost:5174)
+npm install
+npm run dev   # usually http://localhost:5174
 ```
-> If port 5173 is occupied, Vite will automatically pick the next free port (e.g., 5174).
 
----
+## Running Locally
+- Start backend (`uvicorn main:app --reload`).
+- Start frontend (`npm run dev`).
+- Open the Vite URL, adjust sliders, click **RUN SIMULATION**, view metrics.
 
-## Running Locally (Development)
-1. **Start the backend** (`uvicorn main:app --reload`).
-2. **Start the frontend** (`npm run dev`).
-3. Open the URL printed by Vite (usually `http://localhost:5174`).
-4. Adjust the sliders, click **RUN SIMULATION**, and observe the metrics.
-5. To reset the data, re‑run `python generate_data.py`.
-
----
-
-## Testing & Validation
-- **Manual test flow**:
-  1. Set all weights to `0.33` (balanced).
-  2. Run simulation – fairness should be close to `1.0` and accuracy moderate.
-  3. Increase `location` weight to `0.9` – bias alerts for geographic bias should appear and fairness drop.
-  4. Adjust back to improve final score.
-- **Automated smoke test** (optional):
-  ```bash
-  curl -X POST http://localhost:8000/run-model \
-    -H "Content-Type: application/json" \
-    -d '{"education":0.5,"experience":0.5,"location":0.0}'
-  ```
-  Verify a `200` response with `accuracy`, `fairness`, and `final_score` fields.
-
----
+## Testing
+- **Manual**: balanced weights → high fairness; increase `location` weight → bias alerts.
+- **Smoke test**:
+```bash
+curl -X POST http://localhost:8000/run-model \
+  -H "Content-Type: application/json" \
+  -d '{"education":0.5,"experience":0.5,"location":0.0}'
+```
 
 ## Deployment Options
-| Platform | Steps |
-|----------|-------|
-| **Docker** | Create a multi‑stage Dockerfile: stage‑1 builds the Vite bundle, stage‑2 runs `uvicorn` and serves static files via `uvicorn` or a lightweight server like `caddy`. |
-| **Vercel / Netlify** | Deploy the `frontend` as a static site (run `npm run build`). Backend can be deployed as a serverless function (FastAPI via `vercel-python`). |
-| **Azure App Service** | Deploy the FastAPI backend as a Web App, expose the Vite build as static content. |
-| **Local Production** | `npm run build` → `serve -s dist` (or `caddy`), `uvicorn main:app --host 0.0.0.0 --port 8000`.
-
----
+- **Docker**: multi‑stage Dockerfile (build Vite, serve with Uvicorn/Caddy).
+- **Vercel/Netlify**: static frontend build; FastAPI as serverless function.
+- **Azure App Service**: FastAPI backend + static frontend.
 
 ## Contribution Guide
-1. **Fork** the repository.
-2. **Create a feature branch**: `git checkout -b feat/your‑feature`.
-3. **Follow code style**:
-   - Frontend: Prettier + ESLint (`npm run lint`).
-   - Backend: Black (`black .`) + Flake8.
-4. **Add tests** (optional – e.g., pytest for API endpoint).
-5. **Commit** with clear messages.
-6. **Open a Pull Request** – CI will run linting and a quick end‑to‑end smoke test.
-7. **Review** – Ensure UI still loads, API returns expected fields, and the bias logic remains unchanged.
-
----
+1. Fork the repo.
+2. `git checkout -b feat/your-feature`.
+3. Follow code style (Prettier/ESLint, Black/Flake8).
+4. Add tests if needed.
+5. Commit, push, open PR.
 
 ## License
-MIT – you are free to use, modify, and distribute this project. See `LICENSE` for full text.
+MIT – see `LICENSE`.
 
 ---
 
-## Acknowledgements & Further Reading
-- **Bias Metrics** – Barocas, S., & Selbst, A. (2016). *Fairness and Machine Learning*.
-- **Game‑Based Learning** – Gee, J. P. (2003). *What video games have to teach us about learning*.
-- **Glass‑morphism UI** – Inspired by modern macOS and Windows design systems.
-- **Recharts** – Simple composable chart library for React.
-- **Framer Motion** – For smooth UI transitions.
-
----
-
-*Happy hacking and enjoy discovering hidden bias!*
+*Happy hacking!*
