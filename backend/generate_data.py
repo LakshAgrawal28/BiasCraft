@@ -1,6 +1,7 @@
 import pandas as pd
 import numpy as np
 import json
+import os
 
 def generate_data(n=200):
     np.random.seed(42)
@@ -48,7 +49,8 @@ def generate_data(n=200):
     df['hired_ground_truth'] = (df['true_potential'] >= threshold).astype(int)
     
     # Save to JSON
-    df.to_json("c:/Users/LAKSH AGRAWAL/Desktop/VSCode/Hackathons or Something/BitsCraft/backend/data/candidates.json", orient="records")
+    output_path = os.path.join(os.path.dirname(__file__), "data", "candidates.json")
+    df.to_json(output_path, orient="records")
     print(f"Generated {n} candidates with bias factors.")
 
 if __name__ == "__main__":

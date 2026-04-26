@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import axios from 'axios';
 import { 
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell
@@ -21,14 +21,35 @@ function App() {
   
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [backendStatus, setBackendStatus] = useState<'checking' | 'online' | 'offline'>('checking');
+
+  useEffect(() => {
+    const checkBackend = async () => {
+      try {
+        await axios.get(`${API_BASE_URL}/`);
+        setBackendStatus('online');
+      } catch (err) {
+        setBackendStatus('offline');
+        console.error("Backend unreachable", err);
+      }
+    };
+    checkBackend();
+  }, []);
 
   const runSimulation = async () => {
     setLoading(true);
+    setError(null);
     try {
       const response = await axios.post(`${API_BASE_URL}/run-model`, weights);
-      setData(response.data);
-    } catch (err) {
+      if (response.data && response.data.metrics) {
+        setData(response.data);
+      } else {
+        throw new Error("Invalid response format from backend");
+      }
+    } catch (err: any) {
       console.error("Simulation failed", err);
+      setError(err.response?.data?.detail || err.message || "Simulation failed. Please check if the backend is running.");
     } finally {
       setLoading(false);
     }
@@ -52,10 +73,19 @@ function App() {
           <span className="text-xl font-bold tracking-tight">Bias<span className="text-neon-cyan">Craft</span></span>
         </div>
         <div className="flex items-center gap-6 text-sm font-medium text-slate-400">
-          <span className="hover:text-white cursor-pointer transition-colors">Documentation</span>
-          <span className="hover:text-white cursor-pointer transition-colors">Leaderboard</span>
-          <button className="bg-neon-cyan/10 text-neon-cyan border border-neon-cyan/50 px-4 py-1.5 rounded-full hover:bg-neon-cyan hover:text-slate-900 transition-all">
-            Share Results
+          <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-slate-800/50 border border-white/5">
+            <div className={`w-2 h-2 rounded-full ${
+              backendStatus === 'online' ? 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.6)]' : 
+              backendStatus === 'offline' ? 'bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.6)]' : 
+              'bg-amber-500 animate-pulse'
+            }`} />
+            <span className="text-[10px] uppercase tracking-wider font-bold">
+              API: {backendStatus}
+            </span>
+          </div>
+          <span className="hover:text-white cursor-pointer transition-colors hidden md:block">Documentation</span>
+          <button className="bg-neon-cyan/10 text-neon-cyan border border-neon-cyan/50 px-4 py-1.5 rounded-full hover:bg-neon-cyan hover:text-slate-900 transition-all text-xs">
+            Share
           </button>
         </div>
       </nav>
@@ -114,12 +144,30 @@ function App() {
         {/* Main Content: Results */}
         <main className="flex-1 overflow-y-auto p-8">
           {!data ? (
-            <div className="h-full flex flex-row items-center justify-center text-slate-500">
-              <div className="text-center">
-                <div className="w-16 h-16 border-2 border-dashed border-slate-700 rounded-full flex items-center justify-center mb-4 mx-auto">
-                    <Target size={32} />
+            <div className="h-full flex flex-col items-center justify-center text-slate-500">
+              <div className="text-center max-w-md">
+                <div className={`w-16 h-16 border-2 border-dashed ${error ? 'border-rose-500/50 text-rose-500' : 'border-slate-700'} rounded-full flex items-center justify-center mb-4 mx-auto`}>
+                    {error ? <AlertTriangle size={32} /> : <Target size={32} />}
                 </div>
-                <p>Ready to simulate. Adjust weights and launch the engine.</p>
+                {error ? (
+                  <div className="space-y-4">
+                    <h3 className="text-xl font-bold text-slate-200">Simulation Error</h3>
+                    <p className="text-rose-400 bg-rose-500/10 p-4 rounded-xl border border-rose-500/20 font-mono text-xs">
+                      {error}
+                    </p>
+                    <button 
+                      onClick={() => { setError(null); runSimulation(); }}
+                      className="text-neon-cyan hover:underline text-sm font-bold flex items-center justify-center gap-2 mx-auto"
+                    >
+                      <RefreshCw size={14} /> Try Again
+                    </button>
+                  </div>
+                ) : (
+                  <>
+                    <h3 className="text-xl font-bold text-slate-200 mb-2">Ready to Simulate</h3>
+                    <p>Adjust weights in the sidebar and launch the engine to analyze bias patterns.</p>
+                  </>
+                )}
               </div>
             </div>
           ) : (
