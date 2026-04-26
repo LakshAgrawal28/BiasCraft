@@ -159,6 +159,42 @@ curl -X POST http://localhost:8000/run-model \
 - **Vercel/Netlify**: static frontend build; FastAPI as serverless function.
 - **Azure App Service**: FastAPI backend + static frontend.
 
+### Vercel Environment Variables
+If you deploy the Vite frontend on Vercel, set the project root to `frontend` and add this variable in **Vercel Project Settings -> Environment Variables**:
+
+| Name | Where | Value |
+|------|-------|-------|
+| `VITE_API_BASE_URL` | Frontend Vercel project | Your deployed FastAPI base URL, for example `https://biascraft-api.onrender.com` |
+
+For local frontend development, copy `frontend/.env.example` to `frontend/.env` and keep:
+
+```env
+VITE_API_BASE_URL=http://localhost:8000
+```
+
+The current FastAPI backend does not require any environment variables. If you deploy the backend separately, make sure the `/run-model` endpoint is reachable from the Vercel frontend.
+
+### Backend on Vercel
+Create a second Vercel project for the API with these settings:
+
+| Setting | Value |
+|---------|-------|
+| Root Directory | `backend` |
+| Framework Preset | Other |
+| Install Command | `pip install -r requirements.txt` |
+| Build Command | Leave empty |
+| Output Directory | Leave empty |
+
+The backend app is exported through `backend/pyproject.toml` as `main:app`, so Vercel can find the FastAPI instance in `backend/main.py`.
+
+After deployment, copy the backend domain, for example `https://biascraft-backend.vercel.app`, into the frontend project's `VITE_API_BASE_URL` variable and redeploy the frontend.
+
+### Machine-Readable Graph
+The frontend publishes model-friendly project metadata at:
+
+- `/graphify.json` - structured graph of the app, dataset, formulas, API shape, and metric relationships.
+- `/llms.txt` - compact plain-text summary for LLM crawlers and agents.
+
 ## Contribution Guide
 1. Fork the repo.
 2. `git checkout -b feat/your-feature`.

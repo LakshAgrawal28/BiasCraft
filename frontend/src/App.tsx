@@ -1,16 +1,16 @@
-import React, { useState, useEffect } from 'react';
+import { useState } from 'react';
 import axios from 'axios';
 import { 
-  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
-  PieChart, Pie, Cell 
+  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell
 } from 'recharts';
 import { 
   Sliders, ShieldCheck, AlertTriangle, Users, 
-  Target, Zap, RefreshCw, ChevronRight 
+  Target, Zap, RefreshCw
 } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 
 const COLORS = ['#00f3ff', '#ff00ea', '#ff003c', '#00ff9d'];
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8000';
 
 function App() {
   const [weights, setWeights] = useState({
@@ -21,14 +21,12 @@ function App() {
   
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(false);
-  const [showReveal, setShowReveal] = useState(false);
 
   const runSimulation = async () => {
     setLoading(true);
     try {
-      const response = await axios.post('http://localhost:8000/run-model', weights);
+      const response = await axios.post(`${API_BASE_URL}/run-model`, weights);
       setData(response.data);
-      setShowReveal(true);
     } catch (err) {
       console.error("Simulation failed", err);
     } finally {
@@ -170,7 +168,7 @@ function App() {
                             contentStyle={{ backgroundColor: '#0f172a', border: '1px solid #334155' }}
                         />
                         <Bar dataKey="value" radius={[4, 4, 0, 0]}>
-                          {chartData.map((entry, index) => (
+                          {chartData.map((_, index) => (
                             <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                           ))}
                         </Bar>
